@@ -326,4 +326,50 @@ import D
         #expect(a >= b)
         #expect(!(a < b))
     }
+
+    @Test static func MagnitudePowerGap19() {
+        let onePointFive: Decimal.Magnitude = .init(
+            units: 15_000_000_000_000_000_000,
+            power: -19
+        )
+        let oneExact: Decimal.Magnitude = .init(units: 10_000_000_000_000_000_000, power: -19)
+        let one: Decimal.Magnitude = .init(units: 1, power: 0)
+
+        #expect(!(onePointFive < one))
+        #expect(one < onePointFive)
+        #expect(onePointFive != one)
+
+        #expect(oneExact == one)
+        #expect(one == oneExact)
+        #expect(!(oneExact < one))
+        #expect(!(one < oneExact))
+
+        let belowOne: Decimal.Magnitude = .init(units: .max, power: -20)
+        #expect(belowOne < one)
+        #expect(!(one < belowOne))
+        #expect(belowOne != one)
+    }
+
+    @Test static func ExtremePowerGap() {
+        let tinyPositive: Decimal = .init(units: 1, power: .min)
+        let ten: Decimal = .init(units: 1, power: 1)
+        #expect(tinyPositive < ten)
+        #expect(!(ten < tinyPositive))
+        #expect(tinyPositive != ten)
+
+        let tinyNegative: Decimal = .init(units: -1, power: .min)
+        let minusTen: Decimal = .init(units: -1, power: 1)
+        #expect(minusTen < tinyNegative)
+        #expect(!(tinyNegative < minusTen))
+        #expect(minusTen != tinyNegative)
+
+        let zeroMin: Decimal = .init(units: 0, power: .min)
+        let zeroMax: Decimal = .init(units: 0, power: .max)
+        #expect(zeroMin == zeroMax)
+        #expect(!(zeroMin < zeroMax))
+        #expect(!(zeroMax < zeroMin))
+
+        #expect(Decimal.init(units: .min, power: 0) > Decimal.init(units: -1, power: 19))
+        #expect(Decimal.init(units: .max, power: 0) < Decimal.init(units: 1, power: 19))
+    }
 }

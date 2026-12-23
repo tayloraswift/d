@@ -72,38 +72,27 @@ extension DecimalArithmetic {
     @inline(always)
     #endif
     @inlinable static func equals(_ a: Self, _ b: Self) -> Bool {
-        if a.power == b.power {
+        if  a.power == b.power {
             return a.units == b.units
         }
-        // To compare a and b, we treat them as fractions:
-        // a.units * 10^(+a.power) == b.units * 10^(+b.power)
-        // a.units / 10^(-a.power) == b.units / 10^(-b.power)
-        //
-        // By cross-multiplication, this is equivalent to:
-        // a.units * 10^(-b.power) == b.units * 10^(-a.power)
-        //
-        // To get the most out of this property, we want to scale both powers such that they are
-        // small but non-negative.
-        let offset: Int64 = max(a.power, b.power)
-        // Intuitively, after this transformation, one of the powers will be zero, and the other
-        // will be a non-negative integer. This optimizes our chances of getting two powers in
-        // the range of 0 through 18.
-        let power: (a: Int64, b: Int64) = (offset - a.power, offset - b.power)
 
-        // The power(_:) function is only defined for exponents up to 18.
-        // If either power is outside this range, we fall back to normalization.
-        if power.a <= 18, power.b <= 18 {
-            let x: (Units, UInt64) = a.units.multipliedFullWidth(by: self[power: power.b])
-            let y: (Units, UInt64) = b.units.multipliedFullWidth(by: self[power: power.a])
-            return x == y
+        let (smaller, larger): (Self, Self) = a.power < b.power ? (a, b) : (b, a)
+        let delta: UInt64 = UInt64.init(bitPattern: larger.power)
+            &- UInt64.init(bitPattern: smaller.power)
+        if  delta <= 18 {
+            let scale: Units = self[power: Int64.init(bitPattern: delta)]
+            return Int128.init(smaller.units) == Int128.init(larger.units) &* Int128.init(scale)
+        } else if !Units.isSigned, delta == 19 {
+            // `UInt64.max` exceeds `10^19`, so `Decimal.Magnitude` can still match across a
+            // gap of 19.
+            let scale: UInt64 = 10_000_000_000_000_000_000
+            return UInt128.init(UInt64.init(truncatingIfNeeded: smaller.units))
+                == UInt128.init(UInt64.init(truncatingIfNeeded: larger.units))
+                &* UInt128.init(scale)
         } else {
-            var a: (units: Units, power: Int64) = (a.units, a.power)
-            var b: (units: Units, power: Int64) = (b.units, b.power)
-
-            self.normalize(units: &a.units, power: &a.power)
-            self.normalize(units: &b.units, power: &b.power)
-
-            return a == b
+            // For `Int64`, `|units| <= 2^63 < 10^19`; for `UInt64`, `units < 2^64 < 10^20`.
+            // Two non-zero values separated by a wider power gap can never be equal.
+            return smaller.units == 0 && larger.units == 0
         }
     }
 
@@ -111,61 +100,57 @@ extension DecimalArithmetic {
     @inline(always)
     #endif
     @inlinable public static func less(_ a: Self, _ b: Self) -> Bool {
-        let positive: Bool
-
-        switch (a.sign, b.sign) {
-        case (nil, nil):
-            // both are zero
-            return false
-
-        case (nil, let b?):
-            // if `a` is zero then `a < b` if and only if `b` is positive
-            return b
-
-        case (let a?, let b):
-            if case a? = b {
-                // both have the same sign
-                positive = a
-                break
-            }
-
-            // if `a` is positive then `b` must be zero or negative, so `a < b` is false.
-            // if `a` is negative then `b` must be zero or positive, so `a < b` is true.
-            return !a
-        }
-
-        // if powers are identical, just compare units
         if  a.power == b.power {
             return a.units < b.units
         }
 
-        let offset: Int64 = max(a.power, b.power)
-        let power: (a: Int64, b: Int64) = (offset - a.power, offset - b.power)
-        if  power.a <= 18, power.b <= 18 {
-            let x: (Units, UInt64) = a.units.multipliedFullWidth(by: self[power: power.b])
-            let y: (Units, UInt64) = b.units.multipliedFullWidth(by: self[power: power.a])
-            return x < y
-        } else {
-            var a: (units: Units, power: Int64) = (a.units, a.power)
-            var b: (units: Units, power: Int64) = (b.units, b.power)
-
-            self.normalize(units: &a.units, power: &a.power)
-            self.normalize(units: &b.units, power: &b.power)
-
-            if  a.power == b.power {
-                return a.units < b.units
-            }
-
-            // if powers are still different, the magnitudes are different
-            // (we already know the signs are the same)
-            if  positive {
-                // a smaller (more negative) power means a smaller number
-                return a.power < b.power
+        if  a.power < b.power {
+            let delta: UInt64 = UInt64.init(bitPattern: b.power)
+                &- UInt64.init(bitPattern: a.power)
+            if  delta <= 18 {
+                let scale: Units = self[power: Int64.init(bitPattern: delta)]
+                return Int128.init(a.units) < Int128.init(b.units) &* Int128.init(scale)
+            } else if !Units.isSigned, delta == 19 {
+                let scale: UInt64 = 10_000_000_000_000_000_000
+                return UInt128.init(UInt64.init(truncatingIfNeeded: a.units))
+                    < UInt128.init(UInt64.init(truncatingIfNeeded: b.units))
+                    &* UInt128.init(scale)
             } else {
-                // a larger (less negative) power means a smaller number
-                // e.g., -1e-2 (power -2) is LESS than -1e-5 (power -5)
-                return a.power > b.power
+                return Self.lessWide(a: a.sign, b: b.sign, aPowerLessThanB: true)
             }
+        } else {
+            let delta: UInt64 = UInt64.init(bitPattern: a.power)
+                &- UInt64.init(bitPattern: b.power)
+            if  delta <= 18 {
+                let scale: Units = self[power: Int64.init(bitPattern: delta)]
+                return Int128.init(a.units) &* Int128.init(scale) < Int128.init(b.units)
+            } else if !Units.isSigned, delta == 19 {
+                let scale: UInt64 = 10_000_000_000_000_000_000
+                return UInt128.init(UInt64.init(truncatingIfNeeded: a.units))
+                    &* UInt128.init(scale)
+                    < UInt128.init(UInt64.init(truncatingIfNeeded: b.units))
+            } else {
+                return Self.lessWide(a: a.sign, b: b.sign, aPowerLessThanB: false)
+            }
+        }
+    }
+
+    /// Compares two values whose power gap is at least 19 (`Int64`) or 20 (`UInt64`), where
+    /// the smaller-power value is strictly smaller in magnitude whenever both are non-zero.
+    @inlinable static func lessWide(
+        a: Bool?,
+        b: Bool?,
+        aPowerLessThanB: Bool
+    ) -> Bool {
+        switch (a, b) {
+        case (nil, nil):
+            false
+        case (nil, let b?):
+            b
+        case (let a?, nil):
+            !a
+        case (let a?, let b?):
+            a == b ? (a ? aPowerLessThanB : !aPowerLessThanB) : !a
         }
     }
 }
