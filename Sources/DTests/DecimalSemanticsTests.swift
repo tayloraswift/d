@@ -165,10 +165,11 @@ import Testing
         #expect(Double.init(Decimal.init(units: 25, power: -2)) == 0.25)
         #expect(Double.init(Decimal.init(units: 125, power: -3)) == 0.125)
         #expect(Double.init(Decimal.init(units: 5, power: -4)) == 0.0005)
-        #expect(Double.init(Decimal.init(units: 3, power: -6)) == 3e-6)
-        #expect(Double.init(Decimal.init(units: 3, power: 6)) == 3e6)
-        #expect(Double.init(Decimal.init(units: 7, power: -8)) == 7e-8)
-        #expect(Double.init(Decimal.init(units: 7, power: 8)) == 7e8)
+        #expect(Double.init(Decimal.init(units: 3, power: -22)) == 3.0 / 1e22)
+        #expect(Double.init(Decimal.init(units: 3, power: 22)) == 3.0 * 1e22)
+        #expect(abs(Double.init(Decimal.init(units: 7, power: -23)) - 7e-23) <= 1e-37)
+        #expect(abs(Double.init(Decimal.init(units: 7, power: 23)) - 7e23) <= 1e9)
+        #expect(Double.init(Decimal.init(units: 1, power: .min)) == 0.0)
     }
 
     @Test static func DecimalLogFactors() {
@@ -185,5 +186,9 @@ import Testing
         small += +500‰
         small += +10_000‱
         #expect(abs(small.raise(scaling: 2%) - 0.06) <= 1e-15)
+
+        var fine: DecimalLog = .init()
+        fine += Decimal.init(units: 500_000_000_000_000_000, power: -18)
+        #expect(abs(fine.raise(scaling: 2) - 3.0) <= 1e-15)
     }
 }

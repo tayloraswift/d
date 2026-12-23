@@ -1,37 +1,47 @@
 import RealModule
 
 extension Double {
+    @inlinable static func exactPowerOfTen(_ exponent: Int64) -> Double? {
+        switch exponent {
+        case 00: 1e00
+        case 01: 1e01
+        case 02: 1e02
+        case 03: 1e03
+        case 04: 1e04
+        case 05: 1e05
+        case 06: 1e06
+        case 07: 1e07
+        case 08: 1e08
+        case 09: 1e09
+        case 10: 1e10
+        case 11: 1e11
+        case 12: 1e12
+        case 13: 1e13
+        case 14: 1e14
+        case 15: 1e15
+        case 16: 1e16
+        case 17: 1e17
+        case 18: 1e18
+        case 19: 1e19
+        case 20: 1e20
+        case 21: 1e21
+        case 22: 1e22
+        default: nil
+        }
+    }
+
     @inlinable public init(_ decimal: Decimal) {
-        switch decimal.power {
-        case 0:
+        if  decimal.power == 0 {
             self = Double.init(decimal.units)
-        case -1:
-            self = Double.init(decimal.units) / 1e1
-        case -2:
-            self = Double.init(decimal.units) / 1e2
-        case -3:
-            self = Double.init(decimal.units) / 1e3
-        case -4:
-            self = Double.init(decimal.units) / 1e4
-        case -5:
-            self = Double.init(decimal.units) / 1e5
-        case -6:
-            self = Double.init(decimal.units) / 1e6
-        case 1:
-            self = Double.init(decimal.units) * 1e1
-        case 2:
-            self = Double.init(decimal.units) * 1e2
-        case 3:
-            self = Double.init(decimal.units) * 1e3
-        case 4:
-            self = Double.init(decimal.units) * 1e4
-        case 5:
-            self = Double.init(decimal.units) * 1e5
-        case 6:
-            self = Double.init(decimal.units) * 1e6
-        default:
-            // This is not very numerically stable, unfortunately. We should be using `scalbn`, but
-            // that is not available in Swift WebAssembly.
+        } else if 1 ... 22 ~= decimal.power,
+            let scale: Double = Self.exactPowerOfTen(decimal.power) {
+            self = Double.init(decimal.units) * scale
+        } else if -22 ... -1 ~= decimal.power,
+            let scale: Double = Self.exactPowerOfTen(-decimal.power) {
+            self = Double.init(decimal.units) / scale
+        } else {
+            // This is not very numerically stable, unfortunately. We should be using `scalbn`,
+            // but that is not available in Swift WebAssembly.
             self = Double.init(decimal.units) * Double.exp10(Double.init(decimal.power))
         }
     }

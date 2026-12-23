@@ -326,7 +326,7 @@ extension Decimal: AdditiveArithmetic {
         } else if b.units == 0, a.power < b.power {
             a
         } else {
-            Self.addAligned(a, b)
+            Self.add(aligning: (a, b))
         }
     }
 
@@ -338,17 +338,19 @@ extension Decimal: AdditiveArithmetic {
         } else if b.units == 0, a.power < b.power {
             a
         } else {
-            Self.subtractAligned(a, b)
+            Self.subtract(aligning: (a, b))
         }
     }
 
-    @inline(never) @usableFromInline static func addAligned(_ a: Self, _ b: Self) -> Self {
-        let ((a, b), power): ((Int64, Int64), Int64) = a || b
+    @inline(never) @usableFromInline static func add(aligning operands: (Self, Self)) -> Self {
+        let ((a, b), power): ((Int64, Int64), Int64) = operands.0 || operands.1
         return .init(units: a + b, power: power)
     }
 
-    @inline(never) @usableFromInline static func subtractAligned(_ a: Self, _ b: Self) -> Self {
-        let ((a, b), power): ((Int64, Int64), Int64) = a || b
+    @inline(never) @usableFromInline static func subtract(
+        aligning operands: (Self, Self)
+    ) -> Self {
+        let ((a, b), power): ((Int64, Int64), Int64) = operands.0 || operands.1
         return .init(units: a - b, power: power)
     }
 }
