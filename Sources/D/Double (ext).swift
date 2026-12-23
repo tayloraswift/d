@@ -1,7 +1,7 @@
 import RealModule
 
 extension Double {
-    @inlinable static func exactPowerOfTen(_ exponent: Int64) -> Double? {
+    @inlinable static func exp10(exactly exponent: Int64) -> Double? {
         switch exponent {
         case 00: 1e00
         case 01: 1e01
@@ -33,11 +33,11 @@ extension Double {
     @inlinable public init(_ decimal: Decimal) {
         if  decimal.power == 0 {
             self = Double.init(decimal.units)
-        } else if 1 ... 22 ~= decimal.power,
-            let scale: Double = Self.exactPowerOfTen(decimal.power) {
+        } else if decimal.power > 0,
+            let scale: Double = Self.exp10(exactly: decimal.power) {
             self = Double.init(decimal.units) * scale
-        } else if -22 ... -1 ~= decimal.power,
-            let scale: Double = Self.exactPowerOfTen(-decimal.power) {
+        } else if decimal.power > .min, decimal.power < 0,
+            let scale: Double = Self.exp10(exactly: -decimal.power) {
             self = Double.init(decimal.units) / scale
         } else {
             // This is not very numerically stable, unfortunately. We should be using `scalbn`,
