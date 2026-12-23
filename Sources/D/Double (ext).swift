@@ -2,9 +2,38 @@ import RealModule
 
 extension Double {
     @inlinable public init(_ decimal: Decimal) {
-        // This is not very numerically stable, unfortunately. We should be using `scalbn`, but
-        // that is not available in Swift WebAssembly.
-        self = Double.init(decimal.units) * Double.exp10(Double.init(decimal.power))
+        switch decimal.power {
+        case 0:
+            self = Double.init(decimal.units)
+        case -1:
+            self = Double.init(decimal.units) / 1e1
+        case -2:
+            self = Double.init(decimal.units) / 1e2
+        case -3:
+            self = Double.init(decimal.units) / 1e3
+        case -4:
+            self = Double.init(decimal.units) / 1e4
+        case -5:
+            self = Double.init(decimal.units) / 1e5
+        case -6:
+            self = Double.init(decimal.units) / 1e6
+        case 1:
+            self = Double.init(decimal.units) * 1e1
+        case 2:
+            self = Double.init(decimal.units) * 1e2
+        case 3:
+            self = Double.init(decimal.units) * 1e3
+        case 4:
+            self = Double.init(decimal.units) * 1e4
+        case 5:
+            self = Double.init(decimal.units) * 1e5
+        case 6:
+            self = Double.init(decimal.units) * 1e6
+        default:
+            // This is not very numerically stable, unfortunately. We should be using `scalbn`, but
+            // that is not available in Swift WebAssembly.
+            self = Double.init(decimal.units) * Double.exp10(Double.init(decimal.power))
+        }
     }
 }
 extension Double {
