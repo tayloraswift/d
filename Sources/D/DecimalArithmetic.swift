@@ -68,6 +68,10 @@ extension DecimalArithmetic {
         }
     }
 
+    /// `10^19`, which exceeds `Int64.max` but fits in `UInt64`, so `Decimal.Magnitude`
+    /// comparisons can still match or cross over a power gap of 19.
+    @inlinable static var tenToThe19: UInt128 { 10_000_000_000_000_000_000 }
+
     #if compiler(>=6.3)
     @inline(always)
     #endif
@@ -83,12 +87,9 @@ extension DecimalArithmetic {
             let scale: Units = self[power: Int64.init(bitPattern: delta)]
             return Int128.init(smaller.units) == Int128.init(larger.units) &* Int128.init(scale)
         } else if !Units.isSigned, delta == 19 {
-            // `UInt64.max` exceeds `10^19`, so `Decimal.Magnitude` can still match across a
-            // gap of 19.
-            let scale: UInt64 = 10_000_000_000_000_000_000
             return UInt128.init(UInt64.init(truncatingIfNeeded: smaller.units))
                 == UInt128.init(UInt64.init(truncatingIfNeeded: larger.units))
-                &* UInt128.init(scale)
+                &* Self.tenToThe19
         } else {
             // For `Int64`, `|units| <= 2^63 < 10^19`; for `UInt64`, `units < 2^64 < 10^20`.
             // Two non-zero values separated by a wider power gap can never be equal.
@@ -104,6 +105,8 @@ extension DecimalArithmetic {
             return a.units < b.units
         }
 
+        // Keep both directions separate rather than swapping operands and flipping the result;
+        // folding them adds ~0.5 ns/op on mixed-power comparisons.
         if  a.power < b.power {
             let delta: UInt64 = UInt64.init(bitPattern: b.power)
                 &- UInt64.init(bitPattern: a.power)
@@ -111,12 +114,11 @@ extension DecimalArithmetic {
                 let scale: Units = self[power: Int64.init(bitPattern: delta)]
                 return Int128.init(a.units) < Int128.init(b.units) &* Int128.init(scale)
             } else if !Units.isSigned, delta == 19 {
-                let scale: UInt64 = 10_000_000_000_000_000_000
                 return UInt128.init(UInt64.init(truncatingIfNeeded: a.units))
                     < UInt128.init(UInt64.init(truncatingIfNeeded: b.units))
-                    &* UInt128.init(scale)
+                    &* Self.tenToThe19
             } else {
-                return Self.lessWide(a: a.sign, b: b.sign, aPowerLessThanB: true)
+                return Self.lessWide(signs: (a.sign, b.sign), ascending: true)
             }
         } else {
             let delta: UInt64 = UInt64.init(bitPattern: a.power)
@@ -125,12 +127,11 @@ extension DecimalArithmetic {
                 let scale: Units = self[power: Int64.init(bitPattern: delta)]
                 return Int128.init(a.units) &* Int128.init(scale) < Int128.init(b.units)
             } else if !Units.isSigned, delta == 19 {
-                let scale: UInt64 = 10_000_000_000_000_000_000
                 return UInt128.init(UInt64.init(truncatingIfNeeded: a.units))
-                    &* UInt128.init(scale)
+                    &* Self.tenToThe19
                     < UInt128.init(UInt64.init(truncatingIfNeeded: b.units))
             } else {
-                return Self.lessWide(a: a.sign, b: b.sign, aPowerLessThanB: false)
+                return Self.lessWide(signs: (a.sign, b.sign), ascending: false)
             }
         }
     }
@@ -138,11 +139,10 @@ extension DecimalArithmetic {
     /// Compares two values whose power gap is at least 19 (`Int64`) or 20 (`UInt64`), where
     /// the smaller-power value is strictly smaller in magnitude whenever both are non-zero.
     @inlinable static func lessWide(
-        a: Bool?,
-        b: Bool?,
-        aPowerLessThanB: Bool
+        signs: (a: Bool?, b: Bool?),
+        ascending: Bool
     ) -> Bool {
-        switch (a, b) {
+        switch signs {
         case (nil, nil):
             false
         case (nil, let b?):
@@ -150,7 +150,7 @@ extension DecimalArithmetic {
         case (let a?, nil):
             !a
         case (let a?, let b?):
-            a == b ? (a ? aPowerLessThanB : !aPowerLessThanB) : !a
+            a == b ? (a ? ascending : !ascending) : !a
         }
     }
 }
