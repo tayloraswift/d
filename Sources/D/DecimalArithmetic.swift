@@ -87,9 +87,8 @@ extension DecimalArithmetic {
             let scale: Units = self[power: Int64.init(bitPattern: delta)]
             return Int128.init(smaller.units) == Int128.init(larger.units) &* Int128.init(scale)
         } else if !Units.isSigned, delta == 19 {
-            return UInt128.init(UInt64.init(truncatingIfNeeded: smaller.units))
-                == UInt128.init(UInt64.init(truncatingIfNeeded: larger.units))
-                &* Self.tenToThe19
+            return UInt128.init(truncatingIfNeeded: smaller.units)
+                == UInt128.init(truncatingIfNeeded: larger.units) &* Self.tenToThe19
         } else {
             // For `Int64`, `|units| <= 2^63 < 10^19`; for `UInt64`, `units < 2^64 < 10^20`.
             // Two non-zero values separated by a wider power gap can never be equal.
@@ -105,31 +104,30 @@ extension DecimalArithmetic {
             return a.units < b.units
         }
 
+        let ea: UInt64 = .init(bitPattern: a.power)
+        let eb: UInt64 = .init(bitPattern: b.power)
+
         // Keep both directions separate rather than swapping operands and flipping the result;
         // folding them adds ~0.5 ns/op on mixed-power comparisons.
         if  a.power < b.power {
-            let delta: UInt64 = UInt64.init(bitPattern: b.power)
-                &- UInt64.init(bitPattern: a.power)
+            let delta: UInt64 = eb &- ea
             if  delta <= 18 {
                 let scale: Units = self[power: Int64.init(bitPattern: delta)]
                 return Int128.init(a.units) < Int128.init(b.units) &* Int128.init(scale)
             } else if !Units.isSigned, delta == 19 {
-                return UInt128.init(UInt64.init(truncatingIfNeeded: a.units))
-                    < UInt128.init(UInt64.init(truncatingIfNeeded: b.units))
-                    &* Self.tenToThe19
+                return UInt128.init(truncatingIfNeeded: a.units)
+                    < UInt128.init(truncatingIfNeeded: b.units) &* Self.tenToThe19
             } else {
                 return Self.lessWide(signs: (a.sign, b.sign), ascending: true)
             }
         } else {
-            let delta: UInt64 = UInt64.init(bitPattern: a.power)
-                &- UInt64.init(bitPattern: b.power)
+            let delta: UInt64 = ea &- eb
             if  delta <= 18 {
                 let scale: Units = self[power: Int64.init(bitPattern: delta)]
                 return Int128.init(a.units) &* Int128.init(scale) < Int128.init(b.units)
             } else if !Units.isSigned, delta == 19 {
-                return UInt128.init(UInt64.init(truncatingIfNeeded: a.units))
-                    &* Self.tenToThe19
-                    < UInt128.init(UInt64.init(truncatingIfNeeded: b.units))
+                return UInt128.init(truncatingIfNeeded: a.units) &* Self.tenToThe19
+                    < UInt128.init(truncatingIfNeeded: b.units)
             } else {
                 return Self.lessWide(signs: (a.sign, b.sign), ascending: false)
             }
