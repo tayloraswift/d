@@ -140,4 +140,33 @@ import Testing
         #expect(difference.units == 100)
         #expect(difference.power == 0)
     }
+
+    @Test static func DoubleConversion() {
+        #expect(Double.init(Decimal.init(units: 13, power: 0)) == 13.0)
+        #expect(Double.init(Decimal.init(units: 3, power: -1)) == 0.3)
+        #expect(Double.init(Decimal.init(units: 3, power: -22)) == 3e-22)
+        #expect(Double.init(Decimal.init(units: 3, power: 22)) == 3e22)
+        #expect(abs(Double.init(Decimal.init(units: 7, power: -23)) - 7e-23) <= 1e-37)
+        #expect(Double.init(Decimal.init(units: 1, power: .min)) == 0.0)
+    }
+
+    @Test static func DecimalLogFactors() {
+        var log: DecimalLog = .init()
+        log += -50%
+        log += -25%
+        #expect(abs(log.raise(scaling: 1%) - 0.00375) <= 1e-17)
+
+        var zeroed: DecimalLog = .init()
+        zeroed += -100%
+        #expect(zeroed.raise(scaling: 1%) == 0)
+
+        var small: DecimalLog = .init()
+        small += +500‰
+        small += +10_000‱
+        #expect(abs(small.raise(scaling: 2%) - 0.06) <= 1e-15)
+
+        var fine: DecimalLog = .init()
+        fine += Decimal.init(units: 500_000_000_000_000_000, power: -18)
+        #expect(abs(fine.raise(scaling: 2) - 3.0) <= 1e-15)
+    }
 }

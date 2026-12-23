@@ -372,6 +372,11 @@ extension Decimal: SignedNumeric {
 extension Decimal: DecimalArithmetic {
     @inlinable public var sign: Bool? { self.zero ? nil : 0 < self.units }
 }
+extension Decimal {
+    @inline(never) @usableFromInline static func unrepresentable(power: Int64) -> Never {
+        fatalError("Decimal power \(power) is not representable!")
+    }
+}
 extension Decimal: DecimalFormattable {
     @inlinable public var zero: Bool { self.units == 0 }
 
