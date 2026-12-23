@@ -25,9 +25,6 @@ extension DecimalArithmetic {
     }
 }
 extension DecimalArithmetic {
-    #if compiler(>=6.3)
-    @inline(always)
-    #endif
     @inlinable static subscript(power power: Int64) -> Units {
         switch power {
         case 00: 1
@@ -49,7 +46,7 @@ extension DecimalArithmetic {
         case 16: 10000000000000000
         case 17: 100000000000000000
         case 18: 1000000000000000000
-        default: fatalError("Decimal power \(power) is not representable!")
+        default: Decimal.unrepresentable(power: power)
         }
     }
 

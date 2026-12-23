@@ -319,38 +319,12 @@ extension Decimal: AdditiveArithmetic {
     @inlinable public static var zero: Self { .init(units: 0, power: 0) }
 
     @inlinable public static func + (a: Self, b: Self) -> Self {
-        if  a.power == b.power {
-            .init(units: a.units + b.units, power: a.power)
-        } else if a.units == 0, b.power < a.power {
-            b
-        } else if b.units == 0, a.power < b.power {
-            a
-        } else {
-            Self.add(aligning: (a, b))
-        }
-    }
-
-    @inlinable public static func - (a: Self, b: Self) -> Self {
-        if  a.power == b.power {
-            .init(units: a.units - b.units, power: a.power)
-        } else if a.units == 0, b.power < a.power {
-            -b
-        } else if b.units == 0, a.power < b.power {
-            a
-        } else {
-            Self.subtract(aligning: (a, b))
-        }
-    }
-
-    @inline(never) @usableFromInline static func add(aligning operands: (Self, Self)) -> Self {
-        let ((a, b), power): ((Int64, Int64), Int64) = operands.0 || operands.1
+        let ((a, b), power): ((Int64, Int64), Int64) = a || b
         return .init(units: a + b, power: power)
     }
 
-    @inline(never) @usableFromInline static func subtract(
-        aligning operands: (Self, Self)
-    ) -> Self {
-        let ((a, b), power): ((Int64, Int64), Int64) = operands.0 || operands.1
+    @inlinable public static func - (a: Self, b: Self) -> Self {
+        let ((a, b), power): ((Int64, Int64), Int64) = a || b
         return .init(units: a - b, power: power)
     }
 }
@@ -397,6 +371,11 @@ extension Decimal: SignedNumeric {
 }
 extension Decimal: DecimalArithmetic {
     @inlinable public var sign: Bool? { self.zero ? nil : 0 < self.units }
+}
+extension Decimal {
+    @inline(never) @usableFromInline static func unrepresentable(power: Int64) -> Never {
+        fatalError("Decimal power \(power) is not representable!")
+    }
 }
 extension Decimal: DecimalFormattable {
     @inlinable public var zero: Bool { self.units == 0 }

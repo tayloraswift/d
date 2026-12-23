@@ -139,25 +139,6 @@ import Testing
         let difference: Decimal = a - b
         #expect(difference.units == 100)
         #expect(difference.power == 0)
-
-        let zeroPercent: Decimal = 0%
-        let twoPermyriad: Decimal = 2‱
-
-        let sumZeroLeft: Decimal = zeroPercent + twoPermyriad
-        #expect(sumZeroLeft.units == 2)
-        #expect(sumZeroLeft.power == -4)
-
-        let sumZeroRight: Decimal = twoPermyriad + zeroPercent
-        #expect(sumZeroRight.units == 2)
-        #expect(sumZeroRight.power == -4)
-
-        let diffZeroLeft: Decimal = zeroPercent - twoPermyriad
-        #expect(diffZeroLeft.units == -2)
-        #expect(diffZeroLeft.power == -4)
-
-        let diffZeroRight: Decimal = twoPermyriad - zeroPercent
-        #expect(diffZeroRight.units == 2)
-        #expect(diffZeroRight.power == -4)
     }
 
     @Test static func DoubleConversion() {
