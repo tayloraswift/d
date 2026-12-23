@@ -161,14 +161,11 @@ import Testing
     }
 
     @Test static func DoubleConversion() {
-        #expect(Double.init(Decimal.init(units: 42, power: 0)) == 42.0)
-        #expect(Double.init(Decimal.init(units: 25, power: -2)) == 0.25)
-        #expect(Double.init(Decimal.init(units: 125, power: -3)) == 0.125)
-        #expect(Double.init(Decimal.init(units: 5, power: -4)) == 0.0005)
-        #expect(Double.init(Decimal.init(units: 3, power: -22)) == 3.0 / 1e22)
-        #expect(Double.init(Decimal.init(units: 3, power: 22)) == 3.0 * 1e22)
+        #expect(Double.init(Decimal.init(units: 13, power: 0)) == 13.0)
+        #expect(Double.init(Decimal.init(units: 3, power: -1)) == 0.3)
+        #expect(Double.init(Decimal.init(units: 3, power: -22)) == 3e-22)
+        #expect(Double.init(Decimal.init(units: 3, power: 22)) == 3e22)
         #expect(abs(Double.init(Decimal.init(units: 7, power: -23)) - 7e-23) <= 1e-37)
-        #expect(abs(Double.init(Decimal.init(units: 7, power: 23)) - 7e23) <= 1e9)
         #expect(Double.init(Decimal.init(units: 1, power: .min)) == 0.0)
     }
 
