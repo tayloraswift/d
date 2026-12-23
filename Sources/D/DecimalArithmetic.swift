@@ -25,6 +25,10 @@ extension DecimalArithmetic {
     }
 }
 extension DecimalArithmetic {
+    @inlinable static subscript(power power: UInt64) -> Units {
+        self[power: Int64.init(bitPattern: power)]
+    }
+
     @inlinable static subscript(power power: Int64) -> Units {
         switch power {
         case 00: 1
@@ -68,10 +72,6 @@ extension DecimalArithmetic {
         }
     }
 
-    /// `10^19`, which exceeds `Int64.max` but fits in `UInt64`, so `Decimal.Magnitude`
-    /// comparisons can still match or cross over a power gap of 19.
-    @inlinable static var tenToThe19: UInt128 { 10_000_000_000_000_000_000 }
-
     #if compiler(>=6.3)
     @inline(always)
     #endif
@@ -80,19 +80,20 @@ extension DecimalArithmetic {
             return a.units == b.units
         }
 
-        let (smaller, larger): (Self, Self) = a.power < b.power ? (a, b) : (b, a)
-        let delta: UInt64 = UInt64.init(bitPattern: larger.power)
-            &- UInt64.init(bitPattern: smaller.power)
+        let (c, d): (Self, Self) = a.power < b.power ? (a, b) : (b, a)
+        let delta: UInt64 = UInt64.init(bitPattern: d.power) &- UInt64.init(bitPattern: c.power)
         if  delta <= 18 {
-            let scale: Units = self[power: Int64.init(bitPattern: delta)]
-            return Int128.init(smaller.units) == Int128.init(larger.units) &* Int128.init(scale)
-        } else if !Units.isSigned, delta == 19 {
-            return UInt128.init(truncatingIfNeeded: smaller.units)
-                == UInt128.init(truncatingIfNeeded: larger.units) &* Self.tenToThe19
+            let scale: Units = self[power: delta]
+            return Int128.init(c.units) == Int128.init(d.units) &* Int128.init(scale)
+        } else if !Units.isSigned,
+            delta == 19 {
+            let c: UInt128 = .init(truncatingIfNeeded: c.units)
+            let d: UInt128 = .init(truncatingIfNeeded: d.units)
+            return c == d.e19
         } else {
             // For `Int64`, `|units| <= 2^63 < 10^19`; for `UInt64`, `units < 2^64 < 10^20`.
             // Two non-zero values separated by a wider power gap can never be equal.
-            return smaller.units == 0 && larger.units == 0
+            return c.units == 0 && d.units == 0
         }
     }
 
@@ -112,31 +113,35 @@ extension DecimalArithmetic {
         if  a.power < b.power {
             let delta: UInt64 = eb &- ea
             if  delta <= 18 {
-                let scale: Units = self[power: Int64.init(bitPattern: delta)]
+                let scale: Units = self[power: delta]
                 return Int128.init(a.units) < Int128.init(b.units) &* Int128.init(scale)
-            } else if !Units.isSigned, delta == 19 {
-                return UInt128.init(truncatingIfNeeded: a.units)
-                    < UInt128.init(truncatingIfNeeded: b.units) &* Self.tenToThe19
+            } else if !Units.isSigned,
+                delta == 19 {
+                let a: UInt128 = .init(truncatingIfNeeded: a.units)
+                let b: UInt128 = .init(truncatingIfNeeded: b.units)
+                return a < b.e19
             } else {
-                return Self.lessWide(signs: (a.sign, b.sign), ascending: true)
+                return Self.less(signs: (a.sign, b.sign), ascending: true)
             }
         } else {
             let delta: UInt64 = ea &- eb
             if  delta <= 18 {
-                let scale: Units = self[power: Int64.init(bitPattern: delta)]
+                let scale: Units = self[power: delta]
                 return Int128.init(a.units) &* Int128.init(scale) < Int128.init(b.units)
-            } else if !Units.isSigned, delta == 19 {
-                return UInt128.init(truncatingIfNeeded: a.units) &* Self.tenToThe19
-                    < UInt128.init(truncatingIfNeeded: b.units)
+            } else if !Units.isSigned,
+                delta == 19 {
+                let a: UInt128 = .init(truncatingIfNeeded: a.units)
+                let b: UInt128 = .init(truncatingIfNeeded: b.units)
+                return a.e19 < b
             } else {
-                return Self.lessWide(signs: (a.sign, b.sign), ascending: false)
+                return Self.less(signs: (a.sign, b.sign), ascending: false)
             }
         }
     }
 
     /// Compares two values whose power gap is at least 19 (`Int64`) or 20 (`UInt64`), where
     /// the smaller-power value is strictly smaller in magnitude whenever both are non-zero.
-    @inlinable static func lessWide(
+    @inlinable static func less(
         signs: (a: Bool?, b: Bool?),
         ascending: Bool
     ) -> Bool {
